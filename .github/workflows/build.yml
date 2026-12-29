@@ -92,7 +92,7 @@ jobs:
                   fill=center
               )
 
-          # أيقونة التطبيق الملونة
+          # أيقونة التطبيق
           icon = Image.new("RGB", (1024, 1024), "#12254D")
           draw_symbol(icon)
           icon.save(assets / "alhattar-icon.png")
@@ -107,7 +107,7 @@ jobs:
               draw_symbol(foreground)
               foreground.save(foreground_path)
 
-          # الأيقونة أحادية اللون لأندرويد
+          # الأيقونة أحادية اللون
           mono_path = assets / "android-icon-monochrome.png"
 
           if not mono_path.exists():
@@ -116,6 +116,15 @@ jobs:
               )
               draw_symbol(mono, monochrome=True)
               mono.save(mono_path)
+
+          # خلفية أيقونة أندرويد
+          background_path = assets / "android-icon-background.png"
+
+          if not background_path.exists():
+              background = Image.new(
+                  "RGB", (1024, 1024), "#12254D"
+              )
+              background.save(background_path)
 
           config_path = Path("app.json")
 
