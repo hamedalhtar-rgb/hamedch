@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: تحميل المشروع
+      - name: تحميل ملفات المستودع
         uses: actions/checkout@v4
 
       - name: إعداد Node.js
@@ -21,7 +21,7 @@ jobs:
       - name: إعداد Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: "temurin"
           java-version: "17"
 
       - name: إعداد Python
@@ -29,7 +29,27 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: فك ضغط المشروع
+        run: |
+          mkdir -p "$RUNNER_TEMP/app-source"
+          unzip -q "artifact (1).zip" -d "$RUNNER_TEMP/app-source"
+
+          PACKAGE_FILE=$(find "$RUNNER_TEMP/app-source" \
+            -name "package.json" \
+            -not -path "*/node_modules/*" \
+            -print -quit)
+
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "خطأ: لم أجد package.json داخل ملف ZIP."
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PACKAGE_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "تم العثور على المشروع في: $PROJECT_DIR"
+
       - name: إنشاء أيقونة التطبيق
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python -m pip install Pillow
 
@@ -41,44 +61,31 @@ jobs:
           assets = Path("assets")
           assets.mkdir(exist_ok=True)
 
-          size = 1024
+          image = Image.new("RGB", (1024, 1024), "#12254D")
+          draw = ImageDraw.Draw(image)
 
-          def draw_symbol(draw):
-              # مساران متعاكسان يرمزان إلى إرسال الملفات واستقبالها
-              draw.rounded_rectangle(
-                  (190, 320, 740, 400),
-                  radius=40,
-                  fill=(255, 255, 255, 255)
-              )
-              draw.polygon(
-                  [(700, 235), (850, 360), (700, 485)],
-                  fill=(255, 255, 255, 255)
-              )
+          draw.rounded_rectangle(
+              (180, 310, 740, 400),
+              radius=45,
+              fill="white"
+          )
+          draw.polygon(
+              [(700, 220), (860, 355), (700, 490)],
+              fill="white"
+          )
 
-              draw.rounded_rectangle(
-                  (285, 625, 835, 705),
-                  radius=40,
-                  fill=(80, 235, 205, 255)
-              )
-              draw.polygon(
-                  [(325, 540), (175, 665), (325, 790)],
-                  fill=(80, 235, 205, 255)
-              )
+          draw.rounded_rectangle(
+              (285, 625, 845, 715),
+              radius=45,
+              fill="#50EBCD"
+          )
+          draw.polygon(
+              [(325, 535), (165, 670), (325, 805)],
+              fill="#50EBCD"
+          )
 
-              draw.ellipse(
-                  (465, 465, 555, 555),
-                  fill=(255, 190, 65, 255)
-              )
-
-          # أيقونة التطبيق الكاملة
-          icon = Image.new("RGBA", (size, size), (18, 37, 77, 255))
-          draw_symbol(ImageDraw.Draw(icon))
-          icon.convert("RGB").save(assets / "alhattar-icon.png")
-
-          # الطبقة الأمامية للأيقونة المتكيفة في أندرويد
-          foreground = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-          draw_symbol(ImageDraw.Draw(foreground))
-          foreground.save(assets / "alhattar-adaptive-icon.png")
+          draw.ellipse((460, 465, 564, 569), fill="#FFBE41")
+          image.save(assets / "alhattar-icon.png")
 
           config_path = Path("app.json")
 
@@ -86,34 +93,30 @@ jobs:
               with config_path.open("r", encoding="utf-8") as file:
                   config = json.load(file)
 
-              expo = config.setdefault("expo", {})
-              expo["icon"] = "./assets/alhattar-icon.png"
-
-              android = expo.setdefault("android", {})
-              adaptive = android.setdefault("adaptiveIcon", {})
-              adaptive["foregroundImage"] = "./assets/alhattar-adaptive-icon.png"
-              adaptive["backgroundColor"] = "#12254D"
+              config.setdefault("expo", {})["icon"] = "./assets/alhattar-icon.png"
 
               with config_path.open("w", encoding="utf-8") as file:
                   json.dump(config, file, ensure_ascii=False, indent=2)
                   file.write("\n")
           else:
-              print("app.json غير موجود؛ راجع إعدادات Expo الخاصة بالمشروع.")
+              print("لم أجد app.json؛ سيُستخدم إعداد الأيقونة الموجود في المشروع.")
           PY
 
       - name: تثبيت المكتبات
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm install
 
       - name: تجهيز مشروع أندرويد
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npx expo prebuild --platform android --no-install
 
       - name: بناء ملف APK
-        working-directory: android
+        working-directory: ${{ env.PROJECT_DIR }}/android
         run: chmod +x gradlew && ./gradlew assembleDebug
 
       - name: حفظ ملف APK
         uses: actions/upload-artifact@v4
         with:
           name: Al-Hattar-Share-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
