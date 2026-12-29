@@ -16,7 +16,7 @@ jobs:
       - name: إعداد Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: إعداد Java
         uses: actions/setup-java@v4
@@ -76,7 +76,6 @@ jobs:
                   [(700, 220), (860, 355), (700, 490)],
                   fill=first
               )
-
               draw.rounded_rectangle(
                   (285, 625, 845, 715),
                   radius=45,
@@ -86,20 +85,16 @@ jobs:
                   [(325, 535), (165, 670), (325, 805)],
                   fill=second
               )
-
               draw.ellipse(
                   (460, 465, 564, 569),
                   fill=center
               )
 
-          # أيقونة التطبيق
           icon = Image.new("RGB", (1024, 1024), "#12254D")
           draw_symbol(icon)
           icon.save(assets / "alhattar-icon.png")
 
-          # الطبقة الأمامية لأيقونة أندرويد
           foreground_path = assets / "android-icon-foreground.png"
-
           if not foreground_path.exists():
               foreground = Image.new(
                   "RGBA", (1024, 1024), (0, 0, 0, 0)
@@ -107,9 +102,7 @@ jobs:
               draw_symbol(foreground)
               foreground.save(foreground_path)
 
-          # الأيقونة أحادية اللون
           mono_path = assets / "android-icon-monochrome.png"
-
           if not mono_path.exists():
               mono = Image.new(
                   "RGBA", (1024, 1024), (0, 0, 0, 0)
@@ -117,9 +110,7 @@ jobs:
               draw_symbol(mono, monochrome=True)
               mono.save(mono_path)
 
-          # خلفية أيقونة أندرويد
           background_path = assets / "android-icon-background.png"
-
           if not background_path.exists():
               background = Image.new(
                   "RGB", (1024, 1024), "#12254D"
@@ -127,7 +118,6 @@ jobs:
               background.save(background_path)
 
           config_path = Path("app.json")
-
           if config_path.exists():
               with config_path.open("r", encoding="utf-8") as file:
                   config = json.load(file)
@@ -139,9 +129,21 @@ jobs:
                   file.write("\n")
           PY
 
+      - name: تحديد إصدارات المكتبات المتوافقة
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          npm pkg set \
+            'dependencies.react-native-reanimated=~4.7.0' \
+            'dependencies.react-native-worklets=~0.13.0'
+
       - name: تثبيت المكتبات
         working-directory: ${{ env.PROJECT_DIR }}
         run: npm install --legacy-peer-deps
+
+      - name: عرض إصدارات المكتبات المثبتة
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          npm list react-native react-native-reanimated react-native-worklets
 
       - name: تجهيز مشروع أندرويد
         working-directory: ${{ env.PROJECT_DIR }}
