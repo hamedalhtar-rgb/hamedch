@@ -48,7 +48,7 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "تم العثور على المشروع في: $PROJECT_DIR"
 
-      - name: إنشاء أيقونة التطبيق
+      - name: إنشاء الأيقونات
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python -m pip install Pillow
@@ -84,8 +84,41 @@ jobs:
               fill="#50EBCD"
           )
 
-          draw.ellipse((460, 465, 564, 569), fill="#FFBE41")
+          draw.ellipse(
+              (460, 465, 564, 569),
+              fill="#FFBE41"
+          )
           image.save(assets / "alhattar-icon.png")
+
+          mono_path = assets / "android-icon-monochrome.png"
+
+          if not mono_path.exists():
+              mono = Image.new(
+                  "RGBA",
+                  (1024, 1024),
+                  (0, 0, 0, 0)
+              )
+              mono_draw = ImageDraw.Draw(mono)
+
+              mono_draw.rounded_rectangle(
+                  (180, 310, 740, 400),
+                  radius=45,
+                  fill="white"
+              )
+              mono_draw.polygon(
+                  [(700, 220), (860, 355), (700, 490)],
+                  fill="white"
+              )
+              mono_draw.rounded_rectangle(
+                  (285, 625, 845, 715),
+                  radius=45,
+                  fill="white"
+              )
+              mono_draw.polygon(
+                  [(325, 535), (165, 670), (325, 805)],
+                  fill="white"
+              )
+              mono.save(mono_path)
 
           config_path = Path("app.json")
 
@@ -98,8 +131,6 @@ jobs:
               with config_path.open("w", encoding="utf-8") as file:
                   json.dump(config, file, ensure_ascii=False, indent=2)
                   file.write("\n")
-          else:
-              print("لم أجد app.json؛ سيُستخدم إعداد الأيقونة الموجود في المشروع.")
           PY
 
       - name: تثبيت المكتبات
