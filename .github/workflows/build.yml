@@ -104,7 +104,7 @@ jobs:
 
       - name: تثبيت المكتبات
         working-directory: ${{ env.PROJECT_DIR }}
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: تجهيز مشروع أندرويد
         working-directory: ${{ env.PROJECT_DIR }}
